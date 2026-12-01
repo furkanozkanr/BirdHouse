@@ -1,9 +1,9 @@
 // Çevrimdışı destek. Oyun dosyalarını değiştirince aşağıdaki SURUM numarasını bir artır.
 // Kendi dosyaların (html, js, css) önce internetten kontrol edilir, internet yoksa önbellekten açılır;
 // böylece yeni sürüm yayınlandığında eski dosyalar telefonda takılı kalmaz.
-const SURUM = 'birdhouse-v9';
+const SURUM = 'birdhouse-v10';
 const DOSYALAR = ['./', 'index.html', 'css/style.css', 'manifest.json',
-  'js/main.js', 'js/data.js', 'js/save.js', 'js/sound.js', 'js/scene.js', 'js/panels.js', 'js/icons.js', 'assets/bird.glb'];
+  'js/main.js', 'js/data.js', 'js/save.js', 'js/sound.js', 'js/scene.js', 'js/panels.js', 'js/icons.js', 'assets/bird.glb', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/logo-128.png', 'assets/favicon-64.png', 'assets/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   // Bir dosya bulunamazsa kurulum bozulmasın diye tek tek eklenir
