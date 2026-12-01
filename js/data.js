@@ -1,5 +1,8 @@
-// Oyun verileri: renkler, mağaza ürünleri ve varsayılan kayıt. Yeni ürün eklemek için ITEMS'a satır ekle.
-export const BIRD_YAW = 0;      // Kuş yan/ters bakıyorsa bunu değiştir: 1.57, 3.14 veya -1.57
+// ============================================================
+// BirdHouse verileri. FİYATLARI DEĞİŞTİRMEK İÇİN: aşağıdaki
+// satırlarda "price: 100" gibi sayıları değiştir (0 = ücretsiz).
+// ============================================================
+export const BIRD_YAW = 0;      // Kuş yan/ters bakıyorsa: 1.57, 3.14 veya -1.57 dene
 export const BIRD_SIZE = 1.4;   // Kuş boyutu
 export const COLORS = [
   { id: 'blue', name: 'Mavi', hex: '#4aa3ff' }, { id: 'yellow', name: 'Sarı', hex: '#ffd23f' },
@@ -11,27 +14,60 @@ export const CONSUMABLES = [
   { id: 'food', key: 'stock', name: 'Kuş Yemi', e: '🥣', price: 10, amount: 5, desc: '5 porsiyon yem.' },
   { id: 'water', key: 'waterStock', name: 'Su', e: '💧', price: 5, amount: 3, desc: '3 kez suluk doldurma.' },
 ];
-// cat: bg=arka plan, floor=zemin, perch=tünek, deco=dekor, toy=oyuncak. shop:true olanlar mağazada satılır.
-export const ITEMS = [
-  { id: 'bg_pink', cat: 'bg', name: 'Pembe Gün', e: '🌸', price: 0, c: ['#ffd6e0', '#fff1e6'] },
-  { id: 'bg_sky', cat: 'bg', name: 'Mavi Gökyüzü', e: '☁️', price: 40, c: ['#8fd3ff', '#e6f7ff'] },
-  { id: 'bg_forest', cat: 'bg', name: 'Orman', e: '🌳', price: 60, c: ['#9be3a6', '#f0ffe6'] },
-  { id: 'bg_night', cat: 'bg', name: 'Gece', e: '🌙', price: 80, c: ['#2a2a5e', '#6b5b95'] },
-  { id: 'fl_sand', cat: 'floor', name: 'Kum', e: '🏖️', price: 0, c: '#f2d9a0' },
-  { id: 'fl_grass', cat: 'floor', name: 'Çimen', e: '🌱', price: 25, c: '#7ed67e' },
-  { id: 'fl_wood', cat: 'floor', name: 'Ahşap', e: '🪵', price: 25, c: '#c58a52' },
-  { id: 'pr_basic', cat: 'perch', name: 'Basit Tünek', e: '🥢', price: 0, c: '#d9c2a0' },
-  { id: 'pr_wood', cat: 'perch', name: 'Ahşap Tünek', e: '🪵', price: 30, c: '#a8693a', shop: true, desc: 'Kuşun için sağlam bir tünek.' },
-  { id: 'pr_color', cat: 'perch', name: 'Renkli Tünek', e: '🌈', price: 45, c: '#ff8fb8' },
-  { id: 'pr_gold', cat: 'perch', name: 'Altın Tünek', e: '✨', price: 90, c: '#ffc933' },
-  { id: 'd_plant', cat: 'deco', name: 'Küçük Bitki', e: '🌿', price: 30, shop: true, desc: 'Kafese yeşillik katar.' },
-  { id: 'd_flower', cat: 'deco', name: 'Papatya', e: '🌼', price: 20, desc: 'Küçük ve sevimli.' },
-  { id: 't_bell', cat: 'toy', name: 'Zil', e: '🔔', price: 30, desc: 'Tavandan sallanır.' },
-  { id: 't_mirror', cat: 'toy', name: 'Ayna', e: '🪞', price: 40, desc: 'Kuşun en sevdiği oyuncak.' },
-  { id: 't_ball', cat: 'toy', name: 'Kuş Oyuncağı', e: '🧸', price: 25, shop: true, desc: 'Kafeste oynaması için.' },
+// multi:true olan kategorilerde birden fazla ürün aynı anda kullanılabilir
+export const CATEGORIES = [
+  { id: 'cage', name: 'Kafes', e: '🏠' },
+  { id: 'bg', name: 'Arka Plan', e: '🎨' },
+  { id: 'perch', name: 'Tünekler', e: '🪵' },
+  { id: 'toy', name: 'Oyuncaklar', e: '🧸', multi: true },
+  { id: 'deco', name: 'Dekorasyon', e: '🌿', multi: true },
+  { id: 'bowl', name: 'Yemlik', e: '🥣' },
+  { id: 'water', name: 'Suluk', e: '💧' },
 ];
-export const CAT_NAMES = { bg: 'ARKA PLAN', floor: 'ZEMİN', perch: 'TÜNEKLER', deco: 'DEKORASYONLAR', toy: 'OYUNCAKLAR' };
+// shop:true olanlar ayrıca 🛒 Mağaza'da da satılır. c = arka plan renkleri, v = görünüm ayarları.
+export const ITEMS = [
+  // --- Kafesler ---
+  { id: 'cage_classic', cat: 'cage', name: 'Klasik Kafes', e: '🏠', price: 0,   v: { bar: '#e8b84a', n: 20, r: .04, metal: .6, base: '#ffffff', roof: 'dome', floor: '#f2d9a0' } },
+  { id: 'cage_wood',    cat: 'cage', name: 'Ahşap Kafes',  e: '🪵', price: 100, v: { bar: '#a8693a', n: 16, r: .07, metal: 0,  base: '#8b5a2b', roof: 'dome', floor: '#d9b27c' } },
+  { id: 'cage_modern',  cat: 'cage', name: 'Modern Kafes', e: '🔲', price: 250, v: { bar: '#3b3f4a', n: 28, r: .03, metal: .8, base: '#2b2e36', roof: 'flat', floor: '#e6e9ef' } },
+  { id: 'cage_color',   cat: 'cage', name: 'Renkli Kafes', e: '🌈', price: 400, v: { bar: '#ff7ab0', n: 24, r: .05, metal: .1, base: '#ffd1e3', roof: 'dome', floor: '#fff2a8', rainbow: true } },
+  // --- Arka planlar ---
+  { id: 'bg_pink',   cat: 'bg', name: 'Pembe Gün',       e: '🎀', price: 0,   c: ['#ffd6e0', '#fff1e6'] },
+  { id: 'bg_forest', cat: 'bg', name: 'Orman',           e: '🌳', price: 80,  c: ['#8fd9a0', '#e9ffe0'] },
+  { id: 'bg_garden', cat: 'bg', name: 'Çiçekli Bahçe',   e: '🌸', price: 120, c: ['#ffc6e5', '#d9ffd0'] },
+  { id: 'bg_room',   cat: 'bg', name: 'Güneşli Oda',     e: '☀️', price: 150, c: ['#ffe29a', '#fff6e0'] },
+  { id: 'bg_night',  cat: 'bg', name: 'Gece',            e: '🌙', price: 200, c: ['#2a2a5e', '#6b5b95'] },
+  { id: 'bg_sky',    cat: 'bg', name: 'Huzurlu Mavi',    e: '🌊', price: 100, c: ['#8fd3ff', '#e6f7ff'] },
+  // --- Tünekler ---
+  { id: 'pr_basic',  cat: 'perch', name: 'Basit Tünek',  e: '🥢', price: 0,  v: { kind: 'plain', color: '#d9c2a0', r: .07 } },
+  { id: 'pr_wood',   cat: 'perch', name: 'Ahşap Tünek',  e: '🪵', price: 30, v: { kind: 'plain', color: '#a8693a', r: .1 }, shop: true },
+  { id: 'pr_branch', cat: 'perch', name: 'Doğal Dal',    e: '🌿', price: 60, v: { kind: 'branch', color: '#7a5230' } },
+  { id: 'pr_color',  cat: 'perch', name: 'Renkli Tünek', e: '🌈', price: 45, v: { kind: 'stripe' } },
+  { id: 'pr_gold',   cat: 'perch', name: 'Altın Tünek',  e: '✨', price: 90, v: { kind: 'plain', color: '#ffc933', r: .09, metal: .7 } },
+  // --- Oyuncaklar ---
+  { id: 't_ball',   cat: 'toy', name: 'Kuş Oyuncağı', e: '🧸', price: 25,  shop: true },
+  { id: 't_bell',   cat: 'toy', name: 'Zil',          e: '🔔', price: 30 },
+  { id: 't_mirror', cat: 'toy', name: 'Ayna',         e: '🪞', price: 40 },
+  { id: 't_rope',   cat: 'toy', name: 'İp Oyuncak',   e: '🪢', price: 45 },
+  { id: 't_swing',  cat: 'toy', name: 'Mini Salıncak', e: '🎠', price: 150 },
+  // --- Dekorasyon ---
+  { id: 'd_plant',  cat: 'deco', name: 'Küçük Bitki',     e: '🌿', price: 30, shop: true },
+  { id: 'd_flower', cat: 'deco', name: 'Çiçek',           e: '🌸', price: 20 },
+  { id: 'd_stone',  cat: 'deco', name: 'Dekoratif Taş',   e: '🪨', price: 25 },
+  { id: 'd_log',    cat: 'deco', name: 'Küçük Kütük',     e: '🪵', price: 35 },
+  { id: 'd_star',   cat: 'deco', name: 'Yıldız Süsü',     e: '⭐', price: 60 },
+  // --- Yemlikler ---
+  { id: 'bowl_std',     cat: 'bowl', name: 'Standart Yemlik', e: '🥣', price: 0,   v: { color: '#ff8fa3' } },
+  { id: 'bowl_gold',    cat: 'bowl', name: 'Altın Yemlik',    e: '✨', price: 120, v: { color: '#ffc933', metal: .8 } },
+  { id: 'bowl_rainbow', cat: 'bowl', name: 'Renkli Yemlik',   e: '🌈', price: 90,  v: { color: '#ff8fa3', rainbow: true } },
+  // --- Sulukla ---
+  { id: 'wat_std',     cat: 'water', name: 'Standart Suluk', e: '💧', price: 0,   v: { color: '#6ec1ff' } },
+  { id: 'wat_crystal', cat: 'water', name: 'Kristal Suluk',  e: '✨', price: 120, v: { color: '#c9f3ff', glass: true } },
+  { id: 'wat_rainbow', cat: 'water', name: 'Renkli Suluk',   e: '🌈', price: 90,  v: { color: '#6ec1ff', rainbow: true } },
+];
 export const DEFAULTS = {
   name: '', color: 'yellow', coins: 20, stock: 3, waterStock: 3, bowl: 0, water: 100, sound: true,
-  owned: ['bg_pink', 'fl_sand', 'pr_basic'], sel: { bg: 'bg_pink', floor: 'fl_sand', perch: 'pr_basic' }, placed: [],
+  owned: ['cage_classic', 'bg_pink', 'pr_basic', 'bowl_std', 'wat_std'],
+  sel: { cage: 'cage_classic', bg: 'bg_pink', perch: 'pr_basic', bowl: 'bowl_std', water: 'wat_std' },
+  placed: [], // aktif oyuncaklar ve dekorasyonlar
 };

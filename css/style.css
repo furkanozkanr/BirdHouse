@@ -62,3 +62,13 @@ input{width:100%;font-size:20px;padding:12px;border-radius:14px;border:3px solid
 .shop .ico{width:84px;height:84px;border-radius:24px;background:radial-gradient(circle at 30% 25%,#fff,#ffe0ea);display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:inset 0 -4px 0 rgba(214,69,122,.15)}
 .shop small{color:#8a7490;font-size:12px;min-height:30px}
 .shop .btn{padding:12px 6px;font-size:14px}
+
+/* ---- 4. adım: özelleştirme menüsü ---- */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{border:0;border-radius:22px;padding:14px 4px 10px;background:linear-gradient(#fff,#fff0f5);box-shadow:0 5px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.12);display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;color:#4a3550}
+.tile i{font-style:normal;font-size:36px;line-height:1.2}.tile b{font-size:14px}.tile small{font-size:11px;color:#8a7490;font-weight:700}
+.tile:active{transform:translateY(4px);box-shadow:0 1px 0 #f3c3d3}
+.back{border:0;background:#ffe0ea;color:#d6457a;font-weight:900;font-size:15px;border-radius:14px;padding:8px 14px;font-family:inherit}
+.shop.act{outline:3px solid #ff6b9a}
+.fiyat{color:#b26a00;font-weight:900;font-size:14px}.sahip{color:#2e9e57;font-weight:900;font-size:13px}
+.shop .ico{transition:transform .2s}.shop:active .ico{transform:scale(1.08)}

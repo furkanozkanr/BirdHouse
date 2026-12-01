@@ -1,6 +1,6 @@
 // Çevrimdışı destek. Dosyaları değiştirince SURUM numarasını artır.
-const SURUM = 'birdhouse-v3';
-const DOSYALAR = ['./', 'index.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/save.js', 'js/sound.js', 'manifest.json',
+const SURUM = 'birdhouse-v4';
+const DOSYALAR = ['./', 'index.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/save.js', 'js/sound.js', 'js/scene.js', 'js/panels.js', 'manifest.json',
   'assets/bird.glb', 'varlıklar/bird.glb', 'varlıklar/kuş.glb'];
 self.addEventListener('install', e => {
   // Bir dosya bulunamazsa kurulum bozulmasın diye tek tek eklenir
