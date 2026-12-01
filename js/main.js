@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadGame, saveGame, resetGame } from './save.js';
 import { SES } from './sound.js';
-import { COLORS, ITEMS, CAT_NAMES, FOOD_PRICE, FOOD_PER_PACK, BIRD_YAW, BIRD_SIZE } from './data.js';
+import { COLORS, ITEMS, CAT_NAMES, CONSUMABLES, BIRD_YAW, BIRD_SIZE } from './data.js';
 
 let S = loadGame();
 const $ = id => document.getElementById(id);
@@ -128,13 +128,15 @@ function applyLook() {
 }
 function mood() {
   if (happyT > 0) return ['happy', '😍 Mutlu'];
-  if (S.bowl <= 0) return ['hungry', '🍽️ Aç'];
+  if (S.bowl <= 0) return ['hungry', '🍽️ Acıkmış'];
   if (S.water < 25) return ['thirsty', '🥵 Susamış'];
   return ['normal', '🙂 Normal'];
 }
+const suDurumu = () => S.water >= 70 ? 'Dolu' : S.water >= 25 ? 'Yarım' : S.water > 0 ? 'Az' : 'Boş';
 function ui() {
   $('birdName').textContent = S.name || 'Kuşum';
-  $('coins').textContent = S.coins; $('foodTxt').textContent = S.bowl; $('waterTxt').textContent = Math.round(S.water);
+  $('coins').textContent = S.coins; $('foodTxt').textContent = S.stock; $('waterTxt').textContent = suDurumu();
+  $('foodBd').textContent = S.stock; $('waterBd').textContent = S.waterStock;
   $('mood').textContent = mood()[1];
 }
 function refresh() { applyLook(); ui(); save(); }
@@ -145,6 +147,13 @@ function birdScreen() {
   const r = renderer.domElement.getBoundingClientRect();
   return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top];
 }
+
+function screenOf(o, dy = 0) {
+  const v = new THREE.Vector3(); o.getWorldPosition(v); v.y += dy; v.project(camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top];
+}
+let lastMood = null;
 
 // ---------- Etkileşim ----------
 let happyT = 0, lastPet = 0, hop = 0, hopAmp = .6, squash = 0, eatT = 0, drinkT = 0, lookT = 0, lookTarget = 0, autoHopT = 6;
@@ -165,12 +174,21 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 function feed() {
   if (S.bowl >= 5) return toast('Yem kabı dolu!');
-  if (S.stock <= 0) return toast('Yemin bitti! Mağazadan yem al 🛒');
-  S.stock--; S.bowl++; eatT = 2.5; play('yem'); toast('Yem kabına yem koydun 🥣'); refresh();
+  if (S.stock <= 0) return toast('Yemin kalmadı.');
+  const acikti = S.bowl <= 0;
+  S.stock--; S.bowl++; eatT = 2.5; play('yem'); toast('Afiyet olsun! 🐦');
+  const [x, y] = screenOf(foodPile, .7); floatText('🌾', x, y, 'h');
+  if (acikti) { S.coins++; floatText('+1 🪙', x, y - 30); play('coin'); }
+  refresh();
 }
 function water() {
   if (S.water >= 95) return toast('Suluk zaten dolu!');
-  S.water = 100; drinkT = 2.5; play('yem'); toast('Su tazelendi 💧'); refresh();
+  if (S.waterStock <= 0) return toast('Suyun kalmadı. Mağazadan su al 🛒');
+  const susamisti = S.water < 50;
+  S.waterStock--; S.water = 100; drinkT = 2.5; play('yem'); toast('Mis gibi su! 💧');
+  const [x, y] = screenOf(waterTop, .7); floatText('💧', x, y, 'h');
+  if (susamisti) { S.coins++; floatText('+1 🪙', x, y - 30); play('coin'); }
+  refresh();
 }
 const ACTS = { pet, feed, water };
 
@@ -188,14 +206,14 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => b.datase
 function render() {
   const st = sheet.scrollTop; let h = '<button class="x" data-close>✕</button>';
   if (tab === 'shop') {
-    h += `<h3>🛒 MAĞAZA</h3><h3>🌾 YEM</h3><div class="grid"><div class="item"><span class="e">🌾</span><b>Yem Paketi</b><small>${FOOD_PER_PACK} porsiyon. Stoğun: ${S.stock}</small><button class="btn ${S.coins < FOOD_PRICE ? 'off' : ''}" data-food>🪙 ${FOOD_PRICE} SATIN AL</button></div></div>`;
-    for (const cat in CAT_NAMES) {
-      const list = ITEMS.filter(i => i.cat === cat && !S.owned.includes(i.id)); if (!list.length) continue;
-      h += `<h3>${CAT_NAMES[cat]}</h3><div class="grid">` + list.map(i => `<div class="item"><span class="e">${i.e}</span><b>${i.name}</b><small>${i.desc || 'Kafesin görünümünü değiştirir.'}</small><button class="btn ${S.coins < i.price ? 'off' : ''}" data-buy="${i.id}">🪙 ${i.price} SATIN AL</button></div>`).join('') + '</div>';
-    }
-    if (!ITEMS.some(i => !S.owned.includes(i.id))) h += '<p>Her şeyi aldın! 🎉</p>';
+    const kart = (e, ad, alt, btn) => `<div class="shop"><div class="ico">${e}</div><b>${ad}</b><small>${alt}</small>${btn}</div>`;
+    const dugme = (fiyat, ozellik) => `<button class="btn ${S.coins < fiyat ? 'off' : ''}" ${ozellik}>SATIN AL · 🪙 ${fiyat}</button>`;
+    h += '<h3>🛒 MAĞAZA</h3><h3>🥣 BAKIM</h3><div class="grid">' +
+      CONSUMABLES.map(c => kart(c.e, c.name, `${c.desc} Stoğun: ${S[c.key]}`, dugme(c.price, `data-cons="${c.id}"`))).join('') +
+      '</div><h3>🎀 DEKORASYONLAR</h3><div class="grid">' +
+      ITEMS.filter(i => i.shop).map(i => kart(i.e, i.name, i.desc, S.owned.includes(i.id) ? '<button class="btn off">SATIN ALINDI ✓</button>' : dugme(i.price, `data-buy="${i.id}"`))).join('') + '</div>';
   } else {
-    h += `<h3>🏠 EVİM</h3><h3>🐤 KUŞUM</h3><p>Durum: <b>${mood()[1]}</b></p><div class="sw">` +
+    h += `<h3>🏠 EVİM</h3><h3>🐤 KUŞUM</h3><p>Durum: <b>${mood()[1]}</b></p><h3>🎒 ENVANTER</h3><p>🥣 Yem: <b>${S.stock}</b> &nbsp; 💧 Su: <b>${S.waterStock}</b></p><h3>RENK DEĞİŞTİR</h3><div class="sw">` +
       COLORS.map(c => `<button style="background:${c.hex}" class="${S.color === c.id ? 'sel' : ''}" data-color="${c.id}" aria-label="${c.name}"></button>`).join('') +
       `</div><input id="newName" maxlength="12" value="${S.name}"><button class="btn" data-rename>İSMİ KAYDET</button>`;
     for (const cat in CAT_NAMES) {
@@ -210,12 +228,12 @@ function render() {
   sheet.innerHTML = h; sheet.scrollTop = st;
 }
 sheet.addEventListener('click', e => {
-  const t = e.target.closest('[data-close],[data-food],[data-buy],[data-use],[data-color],[data-rename],[data-sound],[data-reset]'); if (!t) return;
+  const t = e.target.closest('[data-close],[data-cons],[data-buy],[data-use],[data-color],[data-rename],[data-sound],[data-reset]'); if (!t) return;
   const d = t.dataset;
   if ('close' in d) return setTab(tab);
-  if ('food' in d) { if (S.coins < FOOD_PRICE) return toast('Yeterli altının yok!'); S.coins -= FOOD_PRICE; S.stock += FOOD_PER_PACK; play('buy'); toast('Yem aldın! 🌾'); }
+  if (d.cons) { const c = CONSUMABLES.find(x => x.id === d.cons); if (S.coins < c.price) return toast('Yeterli altının yok.'); S.coins -= c.price; S[c.key] += c.amount; play('buy'); toast(c.name + ' satın alındı! ' + c.e); }
   else if (d.buy) {
-    const i = item(d.buy); if (S.coins < i.price) return toast('Yeterli altının yok!');
+    const i = item(d.buy); if (S.owned.includes(i.id)) return; if (S.coins < i.price) return toast('Yeterli altının yok.');
     S.coins -= i.price; S.owned.push(i.id); play('buy'); toast(i.name + ' satın alındı! 🎉');
     if (['deco', 'toy'].includes(i.cat)) S.placed.push(i.id); else S.sel[i.cat] = i.id;
   } else if (d.use) {
@@ -253,10 +271,16 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
   acc += dt; eatClock += dt; happyT = Math.max(0, happyT - dt); eatT = Math.max(0, eatT - dt); drinkT = Math.max(0, drinkT - dt);
   hop = Math.max(0, hop - dt * 2.2); squash = Math.max(0, squash - dt * 2.5); autoHopT -= dt;
-  if (acc >= 6) { acc = 0; if (S.water > 0) S.water = Math.max(0, S.water - 2); ui(); applyLook(); save(); }
+  if (acc >= 6) { acc = 0; if (S.water > 0) S.water = Math.max(0, S.water - 1); ui(); applyLook(); save(); }
   if (eatClock >= 45) { eatClock = 0; if (S.bowl > 0) { S.bowl--; eatT = 2; refresh(); } }
   if (autoHopT <= 0) { autoHopT = 6 + Math.random() * 6; if (hop <= 0) { hop = 1; hopAmp = .3; } }
   const m = mood()[0];
+  if (lastMood === null) lastMood = m;
+  if (m !== lastMood) {
+    lastMood = m;
+    const msg = { happy: 'Kuşun çok mutlu! ❤️', hungry: 'Kuşun acıktı! 🥣 Yem ver.', thirsty: 'Kuşunun suyunu yenile. 💧' }[m];
+    if (msg && $('modal').classList.contains('hidden')) toast(msg);
+  }
   const speed = m === 'happy' ? 6 : m === 'normal' ? 2.5 : 1.5;
   bird.position.y = 1.4 + Math.abs(Math.sin(t * speed)) * (m === 'happy' ? .06 : .025) + Math.sin(hop * Math.PI) * hopAmp;
   bird.position.x = Math.sin(t * .35) * .6;

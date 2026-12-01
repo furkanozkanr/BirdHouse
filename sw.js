@@ -1,5 +1,5 @@
 // Çevrimdışı destek. Dosyaları değiştirince SURUM numarasını artır.
-const SURUM = 'birdhouse-v2';
+const SURUM = 'birdhouse-v3';
 const DOSYALAR = ['./', 'index.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/save.js', 'js/sound.js', 'manifest.json',
   'assets/bird.glb', 'varlıklar/bird.glb', 'varlıklar/kuş.glb'];
 self.addEventListener('install', e => {
