@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffd6e0">
+<meta name="description" content="BirdHouse: sevimli kuşunla ilgilen, onu sev, besle ve evini süsle.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BirdHouse">
+<title>BirdHouse</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A6%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><i class="glow"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
+
+  <header id="top">
+    <div class="logo">🐦 Bird<b>House</b></div>
+    <div class="pill coin" id="coinPill" aria-label="Altın">🪙 <b id="coins">0</b></div>
+  </header>
+  <div id="nameRow">
+    <div class="nameTag"><span id="birdName">🐦 Kuşum</span><small id="mood">Mutlu 😊</small></div>
+  </div>
+  <div id="meters">
+    <div class="meter" id="hapM"><span class="mi">❤️</span><span class="ml">Mutluluk</span><b id="hapTxt">0</b><i class="mb"><u id="hapBar"></u></i></div>
+    <div class="meter" id="satM"><span class="mi">🥣</span><span class="ml">Tokluk</span><b id="satTxt">0</b><i class="mb"><u id="satBar"></u></i></div>
+    <div class="meter" id="watM"><span class="mi">💧</span><span class="ml">Su</span><b id="watTxt">0</b><i class="mb"><u id="watBar"></u></i></div>
+  </div>
+
+  <div id="bubble"></div>
+  <div id="sheet" class="hidden"></div>
+
+  <nav id="nav">
+    <button class="pet" data-act="pet" aria-label="Kuşu sev"><i>❤️</i><span>SEV</span></button>
+    <button data-act="feed" aria-label="Yem ver"><i>🥣</i><span>YEM</span><em class="bd" id="foodBd">0</em></button>
+    <button data-act="water" aria-label="Su ver"><i>💧</i><span>SU</span><em class="bd" id="waterBd">0</em></button>
+    <button data-tab="bird" aria-label="Kuşum"><i>🐦</i><span>KUŞUM</span></button>
+    <button data-tab="house" aria-label="Ev"><i>🏠</i><span>EV</span></button>
+    <button data-tab="shop" aria-label="Mağaza"><i>🛒</i><span>MAĞAZA</span></button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal" class="hidden">
+    <div class="card">
+      <h2>Minik dostuna bir isim ver!</h2>
+      <p>BirdHouse'a hoş geldin! 🐦</p>
+      <input id="nameInput" maxlength="14" placeholder="Kuşunun adı" autocomplete="off">
+      <button class="btn" id="nameOk">KAYDET</button>
+    </div>
+  </div>
+
+  <!-- Oyun yüklenirken görünür. Yüklenemezse anlaşılır bir mesaj ve "yeniden dene" düğmesi gösterir. -->
+  <div id="yukleniyor"><div class="yk">🐦</div><p>BirdHouse yükleniyor…</p><button class="btn" hidden onclick="location.reload()">YENİDEN DENE</button></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<script>
+// 10 saniyede oyun açılmadıysa (internet yok, dosya eksik vb.) anlaşılır bir mesaj göster
+setTimeout(function () {
+  if (window.__bh) return;
+  var y = document.getElementById('yukleniyor'); if (!y) return;
+  y.querySelector('p').textContent = 'Oyun yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.';
+  y.querySelector('button').hidden = false;
+}, 10000);
+// Çevrimdışı destek. Yeni sürüm gelince sayfa bir kez otomatik yenilenir.
+if ('serviceWorker' in navigator) {
+  var eskiVardi = !!navigator.serviceWorker.controller, yenilendi = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!eskiVardi || yenilendi) return; yenilendi = true; location.reload();
+  });
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
