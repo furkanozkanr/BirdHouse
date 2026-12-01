@@ -5,10 +5,51 @@
 export const BIRD_YAW = 0;      // Kuş yan/ters bakıyorsa: 1.57, 3.14 veya -1.57 dene
 export const BIRD_SIZE = 1.4;   // Kuş boyutu
 export const COLORS = [
-  { id: 'blue', name: 'Mavi', hex: '#4aa3ff' }, { id: 'yellow', name: 'Sarı', hex: '#ffd23f' },
-  { id: 'green', name: 'Yeşil', hex: '#4cd964' }, { id: 'red', name: 'Kırmızı', hex: '#ff4d5a' },
-  { id: 'white', name: 'Beyaz', hex: '#ffffff' }, { id: 'black', name: 'Siyah', hex: '#2b2b33' },
+  { id: 'blue',   name: 'Mavi',    e: '🔵', hex: '#4aa3ff', price: 0 },
+  { id: 'yellow', name: 'Sarı',    e: '🟡', hex: '#ffd23f', price: 0 },
+  { id: 'green',  name: 'Yeşil',   e: '🟢', hex: '#4cd964', price: 0 },
+  { id: 'red',    name: 'Kırmızı', e: '🔴', hex: '#ff4d5a', price: 0 },
+  { id: 'white',  name: 'Beyaz',   e: '⚪', hex: '#ffffff', price: 0 },
+  { id: 'purple', name: 'Mor',     e: '🟣', hex: '#a56bff', price: 0 },
+  // İLERİDE: özel renk eklemek için bir satır ekle ve price: 150 gibi bir fiyat yaz.
+  // Fiyatı 0'dan büyük renkler "SATIN AL" butonuyla otomatik satılır.
 ];
+// İLERİDE: kuş desenleri (benekli, çizgili...) buraya eklenecek.
+export const PATTERNS = [];
+
+// Kuş adı en fazla kaç harf olabilir
+export const NAME_MAX = 14;
+
+// Mutluluk seviyeleri (büyükten küçüğe)
+export const MOOD_LEVELS = [
+  { min: 80, key: 'great', label: 'Çok Mutlu ❤️' },
+  { min: 50, key: 'good',  label: 'Mutlu 😊' },
+  { min: 25, key: 'meh',   label: 'Biraz Hüzünlü 😐' },
+  { min: 0,  key: 'sad',   label: 'Üzgün 😢' },
+];
+export const moodLevel = h => MOOD_LEVELS.find(l => h >= l.min) || MOOD_LEVELS[MOOD_LEVELS.length - 1];
+
+// ============================================================
+// DENGE AYARLARI: oyunu kolaylaştırmak/zorlaştırmak için sayıları değiştir.
+// Düşüş değerleri "6 saniyede bir" (tickSec) uygulanır.
+// ============================================================
+export const TUNING = {
+  petHappy: 5,      // Kuşu sevince + mutluluk
+  feedHappy: 3,     // Yem verince + mutluluk
+  waterHappy: 3,    // Su verince + mutluluk
+  tickSec: 6,       // Kaç saniyede bir değerler azalsın
+  satDrop: 0.3,     // Tokluk düşüşü (dakikada 3 puan)
+  waterDrop: 0.4,   // Su düşüşü (dakikada 4 puan)
+  happyDrop: 0.15,  // Mutluluk düşüşü (sadece ilgisiz kalınca, dakikada 1.5 puan)
+  idleSec: 120,     // Kaç saniye ilgilenilmezse mutluluk düşmeye başlasın
+  happyFloor: 10,   // Mutluluk zamanla bunun altına inmez
+  offline: {        // Oyun kapalıyken (çok yavaş ve yumuşak azalma)
+    sat: 0.8, water: 0.8, happy: 0.4,      // dakikada puan
+    satFloor: 30, waterFloor: 30, happyFloor: 35, // bunun altına inmez
+    maxMin: 360,                           // en fazla 6 saatlik süre hesaplanır
+  },
+};
+
 // Tüketilen ürünler: key = kayıttaki stok adı
 export const CONSUMABLES = [
   { id: 'food', key: 'stock', name: 'Kuş Yemi', e: '🥣', price: 10, amount: 5, desc: '5 porsiyon yem.' },
@@ -67,6 +108,8 @@ export const ITEMS = [
 ];
 export const DEFAULTS = {
   name: '', color: 'yellow', coins: 20, stock: 3, waterStock: 3, bowl: 0, water: 100, sound: true,
+  satiety: 80, happy: 70, lastSeen: 0, // 5. adım: tokluk, mutluluk, son oynama zamanı
+  ownedColors: COLORS.filter(c => !c.price).map(c => c.id),
   owned: ['cage_classic', 'bg_pink', 'pr_basic', 'bowl_std', 'wat_std'],
   sel: { cage: 'cage_classic', bg: 'bg_pink', perch: 'pr_basic', bowl: 'bowl_std', water: 'wat_std' },
   placed: [], // aktif oyuncaklar ve dekorasyonlar

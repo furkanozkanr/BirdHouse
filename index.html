@@ -20,19 +20,21 @@
     <div class="pill coin">🪙 <b id="coins">0</b> ALTIN</div>
   </header>
   <div id="nameRow">
-    <div class="nameTag"><span id="birdName">Kuşum</span><small id="mood">🙂 Normal</small></div>
+    <div class="nameTag"><span id="birdName">🐦 Kuşum</span><small id="mood">Mutlu 😊</small></div>
   </div>
   <div id="meters">
-    <div class="pill">🥣 Yem: <b id="foodTxt">0</b></div>
-    <div class="pill">💧 Su: <b id="waterTxt">Dolu</b></div>
+    <div class="pill">🍗 Tokluk: %<b id="satTxt">0</b></div>
+    <div class="pill">💧 Su: %<b id="waterTxt">0</b></div>
   </div>
 
+  <div id="bubble"></div>
   <div id="sheet" class="hidden"></div>
 
   <nav id="nav">
     <button class="pet" data-act="pet"><i>❤️</i><span>SEV</span></button>
     <button data-act="feed"><i>🥣</i><span>YEM</span><em class="bd" id="foodBd">0</em></button>
     <button data-act="water"><i>💧</i><span>SU</span><em class="bd" id="waterBd">0</em></button>
+    <button data-tab="bird"><i>🐦</i><span>KUŞUM</span></button>
     <button data-tab="house"><i>🏠</i><span>EV</span></button>
     <button data-tab="shop"><i>🛒</i><span>MAĞAZA</span></button>
   </nav>
@@ -40,10 +42,10 @@
   <div id="toast"></div>
   <div id="modal" class="hidden">
     <div class="card">
-      <h2>BirdHouse'a hoş geldin! 🐦</h2>
-      <p>KUŞUNA BİR İSİM VER</p>
-      <input id="nameInput" maxlength="12" placeholder="Örn: Pamuk" autocomplete="off">
-      <button class="btn" id="nameOk">DEVAM ET</button>
+      <h2>Minik dostuna bir isim ver!</h2>
+      <p>BirdHouse'a hoş geldin! 🐦</p>
+      <input id="nameInput" maxlength="14" placeholder="Kuşunun adı" autocomplete="off">
+      <button class="btn" id="nameOk">KAYDET</button>
     </div>
   </div>
 </div>

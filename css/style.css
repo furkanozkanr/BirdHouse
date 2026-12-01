@@ -21,10 +21,10 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 #meters{position:absolute;top:calc(140px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;gap:8px}
 #meters .pill{font-size:13px;padding:6px 12px}
 
-#nav{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;background:rgba(255,255,255,.92);border-radius:28px;padding:8px;box-shadow:0 6px 24px rgba(120,60,90,.28)}
-#nav button{flex:1;border:0;border-radius:20px;background:#fff5f8;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;color:#6b4f73;box-shadow:0 4px 0 #ecc3d2;font-family:inherit}
-#nav button i{font-style:normal;font-size:28px;line-height:1.1}
-#nav button span{font-size:11px;font-weight:900;margin-top:2px}
+#nav{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:4px;background:rgba(255,255,255,.92);border-radius:28px;padding:6px;box-shadow:0 6px 24px rgba(120,60,90,.28)}
+#nav button{flex:1;min-width:0;border:0;border-radius:18px;background:#fff5f8;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;color:#6b4f73;box-shadow:0 4px 0 #ecc3d2;font-family:inherit}
+#nav button i{font-style:normal;font-size:25px;line-height:1.1}
+#nav button span{font-size:10px;font-weight:900;margin-top:2px}
 #nav button.pet{background:linear-gradient(#ff8fb8,#ff5c8f);color:#fff;box-shadow:0 4px 0 #c9457a}
 #nav button.on{background:#ffe0ea;outline:3px solid #ff6b9a}
 #nav button:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
@@ -72,3 +72,24 @@ input{width:100%;font-size:20px;padding:12px;border-radius:14px;border:3px solid
 .shop.act{outline:3px solid #ff6b9a}
 .fiyat{color:#b26a00;font-weight:900;font-size:14px}.sahip{color:#2e9e57;font-weight:900;font-size:13px}
 .shop .ico{transition:transform .2s}.shop:active .ico{transform:scale(1.08)}
+
+/* ---- 5. adım: kuş kişiliği, Kuşum ekranı ---- */
+body.bird-open #nameRow,body.bird-open #meters{display:none}
+#sheet.bird{max-height:50vh}
+#bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#4a3550;font-weight:900;font-size:16px;padding:8px 16px;border-radius:18px;box-shadow:0 4px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.22);pointer-events:none;opacity:0;transition:opacity .2s;z-index:12;white-space:nowrap}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+#bubble.show{opacity:1}
+.infocard{background:linear-gradient(#fff,#fff5f8);border-radius:22px;padding:14px;box-shadow:0 5px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.12);display:flex;flex-direction:column;gap:12px}
+.infocard .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#6b4f73}
+.infocard .row b{color:#4a3550;font-size:17px;font-weight:900;text-align:right}
+.stat .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:800;color:#6b4f73;margin-bottom:5px}
+.stat .sh b{color:#4a3550;font-size:14px;text-align:right}
+.bar{height:14px;border-radius:999px;background:#f3dbe5;overflow:hidden;box-shadow:inset 0 2px 3px rgba(120,60,90,.18)}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .4s}
+.c-happy{background:linear-gradient(90deg,#ff8fb8,#ff4d7d)}
+.c-sat{background:linear-gradient(90deg,#ffd27a,#ff9a3c)}
+.c-wat{background:linear-gradient(90deg,#8fd3ff,#3a9bff)}
+.mini{font-size:13px;color:#8a7490;text-align:center;margin:14px 0 4px}
+input.err{border-color:#ff4d5a;animation:sal .3s}
+@keyframes sal{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.card h2{font-size:22px}.card p{margin:0 0 4px;color:#8a7490;font-weight:700}
