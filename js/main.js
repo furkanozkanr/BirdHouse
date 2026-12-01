@@ -35,17 +35,24 @@ function updateBirdPanel() {
   const n = $('bNameT'); if (n) n.textContent = kusAdi();
   const r = COLORS.find(c => c.id === S.color) || COLORS[1], c = $('bColorT'); if (c) c.textContent = r.e + ' ' + r.name;
 }
-let lastCoins = S.coins;
+let lastCoins = S.coins, sonShop = '';
 function animEkle(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+const yaz = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };   // sadece değişince DOM'a yaz
+const olcek = (id, v) => { const e = $(id); if (e) e.style.transform = `scaleX(${Math.max(.02, v / 100)})`; };
 function ui() {
-  $('birdName').textContent = '🐦 ' + kusAdi();
-  $('coins').textContent = S.coins;
-  if (S.coins > lastCoins) animEkle($('coinPill'), 'bump');   // altın artınca sayaç küçük bir zıplama yapar
+  yaz('birdName', '🐦 ' + kusAdi());
+  yaz('coins', S.coins.toLocaleString('tr-TR'));
+  const cp = $('coinPill');
+  if (S.coins > lastCoins) animEkle(cp, 'bump');          // altın artınca sayaç küçük bir zıplama yapar
+  else if (S.coins < lastCoins) animEkle(cp, 'spend');    // harcayınca küçülüp geri döner
   lastCoins = S.coins;
-  $('satTxt').textContent = Math.round(S.satiety); $('waterTxt').textContent = Math.round(S.water);
-  $('foodBd').textContent = S.stock; $('waterBd').textContent = S.waterStock;
-  $('mood').textContent = lvl().label;
+  [['hap', S.happy], ['sat', S.satiety], ['wat', S.water]].forEach(([k, v]) => {
+    yaz(k + 'Txt', String(Math.round(v))); olcek(k + 'Bar', v); $(k + 'M').classList.toggle('low', v < 25);
+  });
+  yaz('foodBd', String(S.stock)); yaz('waterBd', String(S.waterStock));
+  yaz('mood', lvl().label);
   if (tab === 'bird') updateBirdPanel();
+  else if (tab === 'shop' && sonShop !== `${S.coins}|${S.stock}|${S.waterStock}`) render();   // mağaza açıkken yem/su/altın değişirse kartlar yenilenir
 }
 const renkHex = id => (COLORS.find(c => c.id === id) || COLORS[1]).hex;
 function refresh() { setLook(S); setBirdColor(renkHex(S.color)); ui(); save(); }
@@ -148,7 +155,7 @@ function pet() {
 // Kuşa dokunma alanı geniş: kuşun şekline değil, çevresine de dokunulabilir
 function kusaYakin(cx, cy) {
   const [bx, by] = screenOf(bird, .6), boy = Math.abs(screenOf(bird, 1.2)[1] - screenOf(bird, 0)[1]);
-  return Math.hypot(cx - bx, cy - by) < Math.max(56, boy * .65);
+  return Math.hypot(cx - bx, cy - by) < Math.max(64, boy * .7);
 }
 renderer.domElement.addEventListener('pointerdown', e => {
   if (hitsBird(e.clientX, e.clientY) || kusaYakin(e.clientX, e.clientY)) { if (performance.now() - lastPet >= 450) play('dokun'); pet(); }
@@ -199,8 +206,9 @@ function render() {
   const st = sheet.scrollTop, yazilan = $('newName') ? $('newName').value : null; // yazdığın isim kaybolmasın
   sheet.innerHTML = '<button class="x" data-close>✕</button>' + (tab === 'shop' ? renderShop(S) : tab === 'bird' ? renderBird(S) : renderHouse(S, view));
   if (yazilan !== null && $('newName')) $('newName').value = yazilan;
-  sheet.scrollTop = st;
+  sheet.scrollTop = st; sonShop = `${S.coins}|${S.stock}|${S.waterStock}`;
 }
+let sonSatin = 0;
 const coklu = i => !!CATEGORIES.find(c => c.id === i.cat).multi;
 function ac(i) { if (coklu(i)) { if (!S.placed.includes(i.id)) S.placed.push(i.id); } else S.sel[i.cat] = i.id; }
 sheet.addEventListener('click', e => {
@@ -208,18 +216,25 @@ sheet.addEventListener('click', e => {
   const d = t.dataset;
   if ('close' in d) return setTab(tab);
   if ('cat' in d) { view = d.cat || null; sheet.scrollTop = 0; return render(); }
-  if (d.cons) { const c = CONSUMABLES.find(x => x.id === d.cons); if (S.coins < c.price) return yetersiz(); S.coins -= c.price; S[c.key] += c.amount; play('satin'); toast(c.name + ' satın alındı! ' + c.e); }
+  if (d.cons) {
+    const c = CONSUMABLES.find(x => x.id === d.cons); if (!c) return;
+    if (S.coins < c.price) return yetersiz();
+    S.coins -= c.price; S[c.key] += c.amount; sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');   // yem/su: stok artar
+  }
   else if (d.buy) {
-    const i = item(d.buy); if (S.owned.includes(i.id)) return; if (S.coins < i.price) return yetersiz();
-    S.coins -= i.price; S.owned.push(i.id); ac(i); play('satin'); toast(i.name + ' satın alındı ve kullanılıyor! 🎉');
+    const i = item(d.buy); if (!i) return;
+    if (S.owned.includes(i.id)) return toast('Bu ürüne zaten sahipsin ✓');   // aynı ürün ikinci kez alınmaz
+    if (S.coins < i.price) return yetersiz();
+    S.coins -= i.price; S.owned.push(i.id); ac(i); sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');
   } else if (d.use) {
-    const i = item(d.use);
+    if (performance.now() - sonSatin < 450) return;   // satın alırken çift dokunuş, yeni ürünü hemen kaldırmasın
+    const i = item(d.use); if (!i) return;
     if (coklu(i)) S.placed = S.placed.includes(i.id) ? S.placed.filter(x => x !== i.id) : [...S.placed, i.id]; else S.sel[i.cat] = i.id;
   } else if (d.color) {
     const c = COLORS.find(x => x.id === d.color); if (!c) return;
     if (!S.ownedColors.includes(c.id)) {   // ücretli renkler için hazır (şimdilik hepsi ücretsiz)
       if (S.coins < c.price) return yetersiz();
-      S.coins -= c.price; S.ownedColors.push(c.id); play('satin'); toast(c.name + ' rengi satın alındı! 🎉');
+      S.coins -= c.price; S.ownedColors.push(c.id); sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');
     }
     S.color = c.id; hop = 1; hopAmp = .3; hizlan(); dokundu();
   }
@@ -248,7 +263,9 @@ function askName() {
   giris.oninput = () => giris.classList.remove('err');
 }
 
-addEventListener('resize', () => { resizeScene(); updateFocus(); }); resizeScene();
+let boyutT = 0;
+const yenidenBoyutla = () => { clearTimeout(boyutT); boyutT = setTimeout(() => { resizeScene(); updateFocus(); }, 80); };
+addEventListener('resize', yenidenBoyutla); addEventListener('orientationchange', yenidenBoyutla); resizeScene();
 // Uygulama arka plana gidince kaydet, geri gelince geçen süreyi yumuşakça hesapla
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { catchUp(); refresh(); } });
 addEventListener('pagehide', save);
@@ -264,8 +281,9 @@ function tick() {
 // ---------- Döngü ----------
 // Pil tasarrufu: kuş sakinken ~30 kare/sn, hareket varken tam akıcılık. Sekme gizliyken tarayıcı zaten durdurur.
 const clock = new THREE.Clock(); let acc = 0, eatClock = 0, sonKare = 0;
-function loop(ts) {
-  requestAnimationFrame(loop);
+let hataSay = 0;
+function loop(ts) { requestAnimationFrame(loop); try { kare(ts); } catch (e) { if (hataSay++ < 3) console.warn('Kare hatası:', e); } }
+function kare(ts) {
   const aktif = act || seq || hop > 0 || flapT > 0 || squash > 0 || happyT > 0 || bubbleT > 0 || performance.now() < boost;
   if (ts - sonKare < (aktif ? 15 : 32)) return;
   sonKare = ts;
@@ -331,3 +349,4 @@ function loop(ts) {
   renderer.render(scene, camera);
 }
 catchUp(); refresh(); requestAnimationFrame(loop); if (!S.name) askName();
+window.__bh = 1; { const y = $('yukleniyor'); if (y) y.remove(); }   // oyun hazır: yükleme ekranını kaldır

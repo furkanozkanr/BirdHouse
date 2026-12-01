@@ -1,12 +1,12 @@
 // ============================================================
 // SES SİSTEMİ
-// Ses dosyası varsa onu çalar, yoksa kodla üretilen basit bip sesini çalar.
-// Kendi seslerini eklemek için dosyaları GitHub'da şu klasöre yükle:
-//     varlıklar/sesler/
-// Dosya adları (hepsi .mp3 olmalı, kısa ve küçük olsun):
+// Varsayılan olarak kodla üretilen basit bip sesleri çalar (dosya gerekmez, 404 hatası oluşmaz).
+// Kendi sesini kullanmak istersen:
+//   1) Dosyayı GitHub'da şu klasöre yükle:  assets/sesler/   (örnek: assets/sesler/sev.mp3)
+//   2) Aşağıdaki VAR_OLAN_SESLER listesine adını yaz, örnek: ['sev', 'yem']
+// Kullanılabilir adlar (hepsi .mp3, kısa ve küçük olsun):
 //     dokun, sev, yem, su, tik, satin, basari, yetersiz, altin
-// Örnek: varlıklar/sesler/sev.mp3
-// Olmayan dosyalar için oyun otomatik bip sesi kullanır, bozulmaz.
+// Listede olup da dosyası bulunamayan ses, otomatik bip sesine döner; oyun bozulmaz.
 // ============================================================
 let ctx = null;
 export function beep(freq = 600, dur = 0.12, type = 'sine', vol = 0.12) {
@@ -34,12 +34,13 @@ const BIP = {
   altin:    () => beep(1400, .1, 'triangle'),
 };
 const ADLAR = Object.keys(BIP);
-const KLASOR = 'varlıklar/sesler/';
+const KLASOR = 'assets/sesler/';
+const VAR_OLAN_SESLER = [];   // dosyasını yüklediğin seslerin adlarını buraya yaz
 const dosya = {};   // ad -> Audio (var) | false (dosya yok)
 
 // Ses dosyalarını arka planda dene (yoksa sorun olmaz)
 export function sesYukle() {
-  ADLAR.forEach(ad => {
+  VAR_OLAN_SESLER.filter(ad => ADLAR.includes(ad)).forEach(ad => {
     try {
       const a = new Audio(); a.preload = 'auto'; a.volume = .7;
       a.addEventListener('error', () => { dosya[ad] = false; }, { once: true });
