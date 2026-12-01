@@ -2,7 +2,7 @@ name: Dosyaları Düzenle
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -14,25 +14,60 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dosyaları klasörlere taşı
+      - name: Dosyaları klasörlere yerleştir
+        shell: python
         run: |
-          mkdir -p css js assets
-          tasi() {
-            if [ -f "$1" ]; then
-              git mv -f "$1" "$2"
-              echo "Taşındı: $1 -> $2"
-            fi
-            return 0
-          }
-          tasi stil.css css/style.css
-          tasi style.css css/style.css
-          tasi ana.js js/main.js
-          tasi main.js js/main.js
-          tasi data.js js/data.js
-          tasi save.js js/save.js
-          tasi ses.js js/sound.js
-          tasi sound.js js/sound.js
-          for f in ku*.glb bird.glb; do tasi "$f" assets/bird.glb; done
+          import os, re, shutil
+
+          # (kabul edilen adlar, uzantı, gidecek yer)
+          HEDEFLER = [
+              (('main', 'ana', 'game'), '.js', 'js/main.js'),
+              (('data',), '.js', 'js/data.js'),
+              (('save',), '.js', 'js/save.js'),
+              (('sound', 'ses'), '.js', 'js/sound.js'),
+              (('style', 'stil'), '.css', 'css/style.css'),
+              (('index',), '.html', 'index.html'),
+              (('sw',), '.js', 'sw.js'),
+              (('manifest',), '.json', 'manifest.json'),
+              (('bird', 'kus', 'kuş'), '.glb', 'assets/bird.glb'),
+          ]
+          # "main (4).js", "main(4).js", "main-4.js", "main.js" hepsini tanır
+          DESEN = re.compile(r'^(.+?)\s*(?:\((\d+)\)|-(\d+))?(\.[A-Za-z0-9]+)$')
+          KLASORLER = ['.', 'js', 'css', 'assets', 'varlıklar']
+
+          def tara(klasor):
+              try:
+                  return [f for f in os.listdir(klasor) if os.path.isfile(os.path.join(klasor, f))]
+              except FileNotFoundError:
+                  return []
+
+          for adlar, uzanti, hedef in HEDEFLER:
+              adaylar = []
+              for kl in KLASORLER:
+                  for f in tara(kl):
+                      m = DESEN.match(f)
+                      if not m:
+                          continue
+                      ad = m.group(1).strip().lower()
+                      no = int(m.group(2) or m.group(3) or 0)
+                      if ad not in adlar or m.group(4).lower() != uzanti:
+                          continue
+                      yol = os.path.normpath(os.path.join(kl, f))
+                      if kl != '.' and no == 0:
+                          continue  # klasördeki düz dosyalara dokunma
+                      adaylar.append((no, 1 if kl == '.' else 0, yol))
+              if not adaylar:
+                  continue
+              adaylar.sort(reverse=True)
+              secilen = adaylar[0][2]
+              if os.path.normpath(secilen) != os.path.normpath(hedef):
+                  os.makedirs(os.path.dirname(hedef) or '.', exist_ok=True)
+                  shutil.move(secilen, hedef)
+                  print('Yerleştirildi:', secilen, '->', hedef)
+              for _, _, yol in adaylar[1:]:
+                  if os.path.exists(yol) and os.path.normpath(yol) != os.path.normpath(hedef):
+                      os.remove(yol)
+                      print('Eski kopya silindi:', yol)
 
       - name: Değişiklikleri kaydet
         run: |
