@@ -4,6 +4,7 @@ import { SES, sesYukle } from './sound.js';
 import { COLORS, ITEMS, CATEGORIES, CONSUMABLES, NAME_MAX, TUNING, moodLevel } from './data.js';
 import { renderer, scene, camera, bird, pivot, foodPile, waterTop, setLook, setBirdColor, setBlink, setWings, setFocus, updateCamera, animateScene, resizeScene, screenOf, hitsBird, pulseFood, pulseWater, setSwingRide, swingPose } from './scene.js';
 import { renderShop, renderHouse, renderBird } from './panels.js';
+import { ikon } from './icons.js';
 
 let S = loadGame();
 const $ = id => document.getElementById(id);
@@ -14,6 +15,10 @@ const yuzde = v => Math.min(100, Math.max(0, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const cleanName = raw => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
 const kusAdi = () => S.name || 'Kuşum';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kusHex = () => (COLORS.find(c => c.id === S.color) || COLORS[1]).hex;
+// Sayfadaki data-ik="ad" olan yerlere çizilmiş ikon koyar (data-ikc = isteğe bağlı renk)
+document.querySelectorAll('[data-ik]').forEach(e => { e.innerHTML = ikon(e.dataset.ik, e.dataset.ikc); });
 sesYukle();
 
 // ---------- Kuşun durumu ----------
@@ -33,14 +38,15 @@ function updateBirdPanel() {
   yaz('bSat', S.satiety, '%' + Math.round(S.satiety));
   yaz('bWat', S.water, '%' + Math.round(S.water));
   const n = $('bNameT'); if (n) n.textContent = kusAdi();
-  const r = COLORS.find(c => c.id === S.color) || COLORS[1], c = $('bColorT'); if (c) c.textContent = r.e + ' ' + r.name;
+  const r = COLORS.find(c => c.id === S.color) || COLORS[1], c = $('bColorT'); if (c) c.innerHTML = ikon('kus', r.hex) + ' ' + r.name;
 }
 let lastCoins = S.coins, sonShop = '';
 function animEkle(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const yaz = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };   // sadece değişince DOM'a yaz
+const yazH = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };   // ikonlu (HTML) yazı, sadece değişince
 const olcek = (id, v) => { const e = $(id); if (e) e.style.transform = `scaleX(${Math.max(.02, v / 100)})`; };
 function ui() {
-  yaz('birdName', '🐦 ' + kusAdi());
+  yazH('birdName', ikon('kus', kusHex()) + ' ' + esc(kusAdi()));
   yaz('coins', S.coins.toLocaleString('tr-TR'));
   const cp = $('coinPill');
   if (S.coins > lastCoins) animEkle(cp, 'bump');          // altın artınca sayaç küçük bir zıplama yapar
@@ -50,20 +56,20 @@ function ui() {
     yaz(k + 'Txt', String(Math.round(v))); olcek(k + 'Bar', v); $(k + 'M').classList.toggle('low', v < 25);
   });
   yaz('foodBd', String(S.stock)); yaz('waterBd', String(S.waterStock));
-  yaz('mood', lvl().label);
+  yazH('mood', ikon(lvl().e) + ' ' + lvl().label);
   if (tab === 'bird') updateBirdPanel();
   else if (tab === 'shop' && sonShop !== `${S.coins}|${S.stock}|${S.waterStock}`) render();   // mağaza açıkken yem/su/altın değişirse kartlar yenilenir
 }
 const renkHex = id => (COLORS.find(c => c.id === id) || COLORS[1]).hex;
 function refresh() { setLook(S); setBirdColor(renkHex(S.color)); ui(); save(); }
-function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1700); }
+function toast(t, ik) { const e = $('toast'); if (ik) e.innerHTML = esc(t) + ' ' + ikon(ik); else e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1700); }
 function yetersiz() { play('yetersiz'); toast('Yeterli altının yok.'); animEkle($('coinPill'), 'shake'); }
 
 // Yukarı süzülen yazı/kalp efektleri. Aynı anda en fazla 10 öğe (telefon performansı için).
 let yuzenSayi = 0, kalpSayi = 0;
 function yuzdur(t, x, y, cls = '', dx = 0, gecikme = 0) {
   if (yuzenSayi >= 10) return;
-  const e = document.createElement('div'); e.className = 'float ' + cls; e.textContent = t; e.style.left = x + 'px'; e.style.top = y + 'px';
+  const e = document.createElement('div'); e.className = 'float ' + cls; if (t.charAt(0) === '<') e.innerHTML = t; else e.textContent = t; e.style.left = x + 'px'; e.style.top = y + 'px';
   if (dx) e.style.setProperty('--dx', dx + 'px');
   if (gecikme) e.style.animationDelay = gecikme + 's';
   yuzenSayi++; let bitti = false;
@@ -73,7 +79,7 @@ function yuzdur(t, x, y, cls = '', dx = 0, gecikme = 0) {
 }
 const floatText = (t, x, y, cls = '') => yuzdur(t, x, y, cls);
 function kalpler(x, y) {   // en fazla 6 kalp aynı anda
-  ['❤️', '💗', '💖'].forEach((k, i) => { if (kalpSayi >= 6 || yuzenSayi >= 10) return; kalpSayi++; yuzdur(k, x + rnd(-14, 14), y + rnd(0, 18), 'heart', rnd(-38, 38), i * .12); });
+  [ikon('kalp', '#ff4d7d'), ikon('kalp', '#ff8fb8'), ikon('kalp', '#ff6f9c')].forEach((k, i) => { if (kalpSayi >= 6 || yuzenSayi >= 10) return; kalpSayi++; yuzdur(k, x + rnd(-14, 14), y + rnd(0, 18), 'heart', rnd(-38, 38), i * .12); });
 }
 const birdScreen = () => screenOf(bird, .8);
 
@@ -83,7 +89,7 @@ function balonKonumla() {
   const b = $('bubble'), [x, y] = screenOf(bird, 1.0);
   b.style.transform = `translate(${Math.min(Math.max(x, 70), innerWidth - 70)}px,${Math.max(y, 100)}px) translate(-50%,-100%)`;
 }
-function say(t) { const b = $('bubble'); b.textContent = t; bubbleT = 2.2; balonKonumla(); b.classList.add('show'); }
+function say(t, ik) { const b = $('bubble'); if (ik) b.innerHTML = esc(t) + ' ' + ikon(ik); else b.textContent = t; bubbleT = 2.2; balonKonumla(); b.classList.add('show'); }
 let lastMood = null;
 
 // Oyun kapalıyken geçen süreye göre değerler yumuşakça azalır (belli bir seviyenin altına inmez)
@@ -140,7 +146,7 @@ function bosta() {
 }
 
 // ---------- Etkileşim ----------
-const MESAJLAR = ['Ne güzel! ❤️', 'Çok sevdi! ❤️'];
+const MESAJLAR = ['Ne güzel!', 'Çok sevdi!'];
 function pet() {
   const now = performance.now(); if (now - lastPet < 450) return; lastPet = now;   // art arda hızlı dokunmada animasyonlar üst üste binmez
   const gain = Math.random() < .3 ? 2 : 1;
@@ -149,7 +155,7 @@ function pet() {
   const [x, y] = birdScreen();
   yuzdur('+' + gain + ' Altın', x, y - 10, 'gold');
   kalpler(x, y + 10);
-  say(MESAJLAR[Math.random() < .5 ? 0 : 1]);
+  say(MESAJLAR[Math.random() < .5 ? 0 : 1], 'kalp');
   refresh();
 }
 // Kuşa dokunma alanı geniş: kuşun şekline değil, çevresine de dokunulabilir
@@ -161,23 +167,23 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (hitsBird(e.clientX, e.clientY) || kusaYakin(e.clientX, e.clientY)) { if (performance.now() - lastPet >= 450) play('dokun'); pet(); }
 });
 function feed() {
-  if (S.satiety >= 95) return toast(kusAdi() + ' şu an tok! 🍗');
+  if (S.satiety >= 95) return toast(kusAdi() + ' şu an tok!', 'yem');
   if (S.bowl >= 5) return toast('Yem kabı dolu!');
-  if (S.stock <= 0) { play('yetersiz'); return toast('Yemin kalmadı. Mağazadan yem al 🛒'); }
+  if (S.stock <= 0) { play('yetersiz'); return toast('Yemin kalmadı. Mağazadan yem al', 'sepet'); }
   const acikti = S.satiety < 50;
   S.stock--; S.bowl++; S.satiety = 100; S.happy = yuzde(S.happy + TUNING.feedHappy); dokundu();
-  eylemBasla('eat'); pulseFood(); play('yem'); say('Afiyet olsun! 🥣');
-  const [x, y] = screenOf(foodPile, .7); floatText('🌾', x, y, 'h');
+  eylemBasla('eat'); pulseFood(); play('yem'); say('Afiyet olsun!', 'yem');
+  const [x, y] = screenOf(foodPile, .7); floatText(ikon('bugday'), x, y, 'h');
   if (acikti) { S.coins++; yuzdur('+1 Altın', x, y - 30, 'gold'); play('altin'); }
   refresh();
 }
 function water() {
   if (S.water >= 95) return toast('Suluk zaten dolu!');
-  if (S.waterStock <= 0) { play('yetersiz'); return toast('Suyun kalmadı. Mağazadan su al 🛒'); }
+  if (S.waterStock <= 0) { play('yetersiz'); return toast('Suyun kalmadı. Mağazadan su al', 'sepet'); }
   const susamisti = S.water < 50;
   S.waterStock--; S.water = 100; S.happy = yuzde(S.happy + TUNING.waterHappy); dokundu();
-  eylemBasla('drink'); pulseWater(); play('su'); say('Mis gibi su! 💧');
-  const [x, y] = screenOf(waterTop, .7); floatText('💧', x, y, 'h');
+  eylemBasla('drink'); pulseWater(); play('su'); say('Mis gibi su!', 'su');
+  const [x, y] = screenOf(waterTop, .7); floatText(ikon('su'), x, y, 'h');
   if (susamisti) { S.coins++; yuzdur('+1 Altın', x, y - 30, 'gold'); play('altin'); }
   refresh();
 }
@@ -204,7 +210,7 @@ document.addEventListener('click', e => {
 }, true);
 function render() {
   const st = sheet.scrollTop, yazilan = $('newName') ? $('newName').value : null; // yazdığın isim kaybolmasın
-  sheet.innerHTML = '<button class="x" data-close>✕</button>' + (tab === 'shop' ? renderShop(S) : tab === 'bird' ? renderBird(S) : renderHouse(S, view));
+  sheet.innerHTML = '<button class="x" data-close aria-label="Kapat">' + ikon('kapat') + '</button>' + (tab === 'shop' ? renderShop(S) : tab === 'bird' ? renderBird(S) : renderHouse(S, view));
   if (yazilan !== null && $('newName')) $('newName').value = yazilan;
   sheet.scrollTop = st; sonShop = `${S.coins}|${S.stock}|${S.waterStock}`;
 }
@@ -219,13 +225,13 @@ sheet.addEventListener('click', e => {
   if (d.cons) {
     const c = CONSUMABLES.find(x => x.id === d.cons); if (!c) return;
     if (S.coins < c.price) return yetersiz();
-    S.coins -= c.price; S[c.key] += c.amount; sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');   // yem/su: stok artar
+    S.coins -= c.price; S[c.key] += c.amount; sonSatin = performance.now(); play('satin'); toast('Satın alındı!', 'parilti');   // yem/su: stok artar
   }
   else if (d.buy) {
     const i = item(d.buy); if (!i) return;
-    if (S.owned.includes(i.id)) return toast('Bu ürüne zaten sahipsin ✓');   // aynı ürün ikinci kez alınmaz
+    if (S.owned.includes(i.id)) return toast('Bu ürüne zaten sahipsin', 'tik');   // aynı ürün ikinci kez alınmaz
     if (S.coins < i.price) return yetersiz();
-    S.coins -= i.price; S.owned.push(i.id); ac(i); sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');
+    S.coins -= i.price; S.owned.push(i.id); ac(i); sonSatin = performance.now(); play('satin'); toast('Satın alındı!', 'parilti');
   } else if (d.use) {
     if (performance.now() - sonSatin < 450) return;   // satın alırken çift dokunuş, yeni ürünü hemen kaldırmasın
     const i = item(d.use); if (!i) return;
@@ -234,13 +240,13 @@ sheet.addEventListener('click', e => {
     const c = COLORS.find(x => x.id === d.color); if (!c) return;
     if (!S.ownedColors.includes(c.id)) {   // ücretli renkler için hazır (şimdilik hepsi ücretsiz)
       if (S.coins < c.price) return yetersiz();
-      S.coins -= c.price; S.ownedColors.push(c.id); sonSatin = performance.now(); play('satin'); toast('Satın alındı! ✨');
+      S.coins -= c.price; S.ownedColors.push(c.id); sonSatin = performance.now(); play('satin'); toast('Satın alındı!', 'parilti');
     }
     S.color = c.id; hop = 1; hopAmp = .3; hizlan(); dokundu();
   }
   else if ('rename' in d) {
     const n = cleanName($('newName').value); if (!n) { play('yetersiz'); return toast('Bir isim yaz!'); }
-    S.name = n; $('newName').value = n; play('basari'); toast('İsim kaydedildi ✅'); dokundu();
+    S.name = n; $('newName').value = n; play('basari'); toast('İsim kaydedildi', 'tik'); dokundu();
   }
   else if ('sound' in d) { S.sound = !S.sound; if (S.sound) SES.tik(); }
   else if ('reset' in d) { if (confirm('Tüm ilerleme silinsin mi?')) { resetGame(); location.reload(); } return; }
@@ -256,7 +262,7 @@ function askName() {
   const tamam = () => {
     const n = cleanName(giris.value);
     if (!n) { giris.classList.add('err'); play('yetersiz'); return toast('Kuşuna bir isim vermelisin!'); }
-    S.name = n; $('modal').classList.add('hidden'); play('basari'); refresh(); toast(n + ' ile tanış! Sev butonuna bas ❤️');
+    S.name = n; $('modal').classList.add('hidden'); play('basari'); refresh(); toast(n + ' ile tanış! Sev butonuna bas', 'kalp');
   };
   $('nameOk').onclick = tamam;
   giris.onkeydown = e => { if (e.key === 'Enter') tamam(); };
@@ -297,8 +303,8 @@ function kare(ts) {
   if (lastMood === null) lastMood = m;
   if (m !== lastMood) {
     lastMood = m;
-    const msg = { hungry: kusAdi() + ' acıktı! 🥣 Yem ver.', thirsty: kusAdi() + ' susadı. 💧 Su ver.', sad: kusAdi() + ' biraz üzgün 😢 Onu sev!' }[m];
-    if (msg && $('modal').classList.contains('hidden')) toast(msg);
+    const msg = { hungry: [kusAdi() + ' acıktı! Yem ver.', 'yem'], thirsty: [kusAdi() + ' susadı. Su ver.', 'su'], sad: [kusAdi() + ' biraz üzgün. Onu sev!', 'suratUzgun'] }[m];
+    if (msg && $('modal').classList.contains('hidden')) toast(msg[0], msg[1]);
   }
   // Konuşma balonu kuşu takip eder
   if (bubbleT > 0) { bubbleT -= dt; if (bubbleT <= 0) $('bubble').classList.remove('show'); else balonKonumla(); }

@@ -5,14 +5,16 @@ import { ITEMS, DEFAULTS, BIRD_YAW, BIRD_SIZE } from './data.js';
 // 3D sahne: masa, kafes, tünekler, yemlik/suluk, oyuncaklar, kuş. Oyun mantığı main.js içindedir.
 const box = document.getElementById('scene');
 export const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));   // mobilde pil ve akıcılık için
 renderer.shadowMap.enabled = true;
 box.appendChild(renderer.domElement);
+// Telefon arka plana gidip gelince WebGL bağlamı kaybolabilir; geri gelince three.js sahneyi kendisi yeniler
+renderer.domElement.addEventListener('webglcontextlost', e => e.preventDefault());
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 60);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xffd6e0, 1.15));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.4);
-sun.position.set(3, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.position.set(3, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
 Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 7, bottom: -3 });
 scene.add(sun);
 // Ön dolgu ışığı: kuşun yüzü ve göğsü her zaman aydınlık görünsün (gölge üretmez)
@@ -34,7 +36,7 @@ const shell = new THREE.Group(); cage.add(shell);
 const floorMat = M(0xf2d9a0);
 let kurulanKafes = '', birdHex = '#ffd23f', bowlRainbow = false, wRainbow = false;
 function kafesKur(v) {
-  shell.children.slice().forEach(o => { shell.remove(o); if (o.geometry) o.geometry.dispose(); });
+  shell.children.slice().forEach(o => { shell.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });   // eski kafesin GPU belleği boşaltılır
   const bar = M(v.bar, { metalness: v.metal, roughness: .4 });
   shell.add(mesh(new THREE.CylinderGeometry(2.3, 2.4, .35, 40), M(v.base), 0, -.18, 0));
   floorMat.color.set(v.floor);
@@ -177,6 +179,7 @@ function addModel(obj) {
   });
   const b = new THREE.Box3().setFromObject(obj), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
   const s = BIRD_SIZE / Math.max(size.x, size.y, size.z);
+  if (!isFinite(s) || s <= 0) throw new Error('Kuş modeli boş veya geçersiz');   // yedek kuş gösterilir
   // Model tek parça olduğu için göz ve kanatlar ayrı küçük parçalar olarak eklenir (model ölçüleri: kuş +z yönüne bakar)
   gozEkle(obj, [[-.22, .66, .87], [.21, .66, .77]], .065);   // gözler kafanın yüzeyine oturur (eskisi kafanın içinde kalıyordu)
   kanatEkle(obj, .3, .1, 0, .5, .07, .3);
@@ -184,7 +187,7 @@ function addModel(obj) {
   pivot.add(wrap);
 }
 // Model dosyası hangi klasörde olursa olsun bulunsun diye sırayla denenir
-const MODEL_YOLLARI = ['assets/bird.glb', 'varlıklar/bird.glb', 'varlıklar/kuş.glb', 'varlıklar/kus.glb', 'bird.glb', 'kuş.glb'];
+const MODEL_YOLLARI = ['assets/bird.glb', 'bird.glb'];
 function modelYukle(i) {
   if (i >= MODEL_YOLLARI.length) { console.warn('bird.glb bulunamadı, yedek (renkli) kuş gösteriliyor.'); pivot.add(fallbackBird()); setBirdColor(); return; }
   new GLTFLoader().load(encodeURI(MODEL_YOLLARI[i]), g => {
@@ -206,10 +209,14 @@ function stilVer(mat, v) {
   mat.transparent = !!v.glass; mat.opacity = v.glass ? .55 : 1; mat.needsUpdate = true;
 }
 // Kayıttaki seçimleri (S) sahneye yansıtır
+let sonArka = '';
 export function setLook(S) {
   const sec = cat => ITEMS.find(i => i.id === S.sel[cat]) || ITEMS.find(i => i.id === DEFAULTS.sel[cat]);
-  const bg = sec('bg').c; box.style.background = `linear-gradient(${bg[0]},${bg[1]})`;
-  document.querySelector('meta[name=theme-color]').content = bg[0];
+  const bg = sec('bg').c, bgKey = bg[0] + bg[1];
+  if (bgKey !== sonArka) {   // arka plan sadece değişince güncellenir (gereksiz DOM yazımı yok)
+    sonArka = bgKey; box.style.background = `linear-gradient(${bg[0]},${bg[1]})`;
+    const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = bg[0];
+  }
   const kafes = sec('cage'); if (kafes.id !== kurulanKafes) { kurulanKafes = kafes.id; kafesKur(kafes.v); }
   const tunek = sec('perch'); for (const k in perches) perches[k].visible = k === tunek.id;
   const b = sec('bowl').v, w = sec('water').v;
@@ -287,6 +294,7 @@ export function updateCamera(dt) {
 }
 export function resizeScene() {
   const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
   renderer.setSize(w, h); camera.aspect = w / h; camera.fov = 45; camera.updateProjectionMatrix();
   hedefHesapla();
   if (!kameraHazir) { Object.assign(cur, hedef); kameraHazir = true; }
