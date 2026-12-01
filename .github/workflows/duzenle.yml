@@ -1,0 +1,47 @@
+name: Dosyaları Düzenle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  duzenle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dosyaları klasörlere taşı
+        run: |
+          mkdir -p css js assets
+          tasi() {
+            if [ -f "$1" ]; then
+              git mv -f "$1" "$2"
+              echo "Taşındı: $1 -> $2"
+            fi
+            return 0
+          }
+          tasi stil.css css/style.css
+          tasi style.css css/style.css
+          tasi ana.js js/main.js
+          tasi main.js js/main.js
+          tasi data.js js/data.js
+          tasi save.js js/save.js
+          tasi ses.js js/sound.js
+          tasi sound.js js/sound.js
+          for f in ku*.glb bird.glb; do tasi "$f" assets/bird.glb; done
+
+      - name: Değişiklikleri kaydet
+        run: |
+          git config user.name "furkanozkanr"
+          git config user.email "furkanozkanr@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok"
+          else
+            git commit -m "Dosyalar klasörlere yerleştirildi"
+            git push
+          fi
