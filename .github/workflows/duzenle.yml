@@ -14,6 +14,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Zip dosyasını aç (varsa)
+        shell: python
+        run: |
+          import os, re, glob, zipfile
+
+          # Kökte "x.zip" veya "x (3).zip" varsa içindekileri yerine açar, sonra zip'i siler.
+          # .github klasörüne dokunmaz (GitHub izin vermez). Eski numaralı tekil dosyaları (panels (4).js gibi) siler,
+          # yoksa zip'teki yeni dosyaların üstüne yazarlardı.
+          BILINEN = ('main', 'ana', 'game', 'data', 'save', 'sound', 'ses', 'style', 'stil', 'index', 'sw',
+                     'manifest', 'scene', 'panels', 'icons', 'ikon', 'ikonlar', 'bird', 'kus', 'kuş')
+          DESEN = re.compile(r'^(.+?)\s*(?:\((\d+)\)|-(\d+))?(\.[A-Za-z0-9]+)$')
+          zipler = glob.glob('*.zip')
+          for z in zipler:
+              with zipfile.ZipFile(z) as zf:
+                  adlar = [n for n in zf.namelist() if not n.endswith('/') and not n.startswith('__MACOSX')]
+                  if not adlar:
+                      continue
+                  ilk = adlar[0].split('/')[0] + '/'
+                  ust = ilk if all(n.startswith(ilk) for n in adlar) else ''
+                  for n in adlar:
+                      yol = n[len(ust):]
+                      if not yol or yol.startswith('.github/') or yol.lower().endswith('.zip'):
+                          continue
+                      os.makedirs(os.path.dirname(yol) or '.', exist_ok=True)
+                      with zf.open(n) as k, open(yol, 'wb') as o:
+                          o.write(k.read())
+                      print('Açıldı:', yol)
+              os.remove(z)
+              print('Zip silindi:', z)
+          if zipler:
+              for f in os.listdir('.'):
+                  m = DESEN.match(f)
+                  if os.path.isfile(f) and m and (m.group(2) or m.group(3)) and m.group(1).strip().lower() in BILINEN:
+                      os.remove(f)
+                      print('Eski tekil dosya silindi:', f)
+
       - name: Dosyaları klasörlere yerleştir
         shell: python
         run: |
@@ -27,6 +63,9 @@ jobs:
               (('sound', 'ses'), '.js', 'js/sound.js'),
               (('style', 'stil'), '.css', 'css/style.css'),
               (('index',), '.html', 'index.html'),
+              (('scene',), '.js', 'js/scene.js'),
+              (('panels',), '.js', 'js/panels.js'),
+              (('icons', 'ikon', 'ikonlar'), '.js', 'js/icons.js'),
               (('sw',), '.js', 'sw.js'),
               (('manifest',), '.json', 'manifest.json'),
               (('bird', 'kus', 'kuş'), '.glb', 'assets/bird.glb'),
