@@ -31,7 +31,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 
 #sheet{position:absolute;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));max-height:58vh;overflow-y:auto;background:#fff;border-radius:26px 26px 0 0;padding:16px;box-shadow:0 -6px 24px rgba(120,60,90,.25);animation:up .25s;z-index:5}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-.x{position:sticky;float:right;top:0;border:0;background:#ffe0ea;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:900;color:#d6457a}
+.x{position:sticky;float:right;top:0;border:0;background:#ffe0ea;border-radius:50%;width:44px;height:44px;font-size:18px;font-weight:900;color:#d6457a}
 .hidden{display:none!important}
 h3{margin:14px 0 8px;font-size:18px}h3:first-child{margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -76,7 +76,7 @@ input{width:100%;font-size:20px;padding:12px;border-radius:14px;border:3px solid
 /* ---- 5. adım: kuş kişiliği, Kuşum ekranı ---- */
 body.bird-open #nameRow,body.bird-open #meters{display:none}
 #sheet.bird{max-height:50vh}
-#bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#4a3550;font-weight:900;font-size:16px;padding:8px 16px;border-radius:18px;box-shadow:0 4px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.22);pointer-events:none;opacity:0;transition:opacity .2s;z-index:12;white-space:nowrap}
+#bubble{position:absolute;left:0;top:0;will-change:transform;background:#fff;color:#4a3550;font-weight:900;font-size:16px;padding:8px 16px;border-radius:18px;box-shadow:0 4px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.22);pointer-events:none;opacity:0;transition:opacity .2s;z-index:12;white-space:nowrap}
 #bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
 #bubble.show{opacity:1}
 .infocard{background:linear-gradient(#fff,#fff5f8);border-radius:22px;padding:14px;box-shadow:0 5px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.12);display:flex;flex-direction:column;gap:12px}
@@ -93,3 +93,25 @@ body.bird-open #nameRow,body.bird-open #meters{display:none}
 input.err{border-color:#ff4d5a;animation:sal .3s}
 @keyframes sal{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .card h2{font-size:22px}.card p{margin:0 0 4px;color:#8a7490;font-weight:700}
+
+/* ---- 6. adım: canlılık, dokunma geri bildirimi, efektler ---- */
+button{touch-action:manipulation;transition:transform .1s,filter .1s}
+button:active{filter:brightness(1.08)}
+.back:active,.x:active,.sw2:active{transform:scale(.92)}
+.tile{transition:transform .1s,box-shadow .1s}
+.glow{position:absolute;left:-10%;top:5%;width:75%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45),rgba(255,255,255,0) 65%);pointer-events:none;animation:isik 14s ease-in-out infinite alternate;will-change:transform}
+@keyframes isik{from{transform:translate(0,0) scale(1)}to{transform:translate(35%,12%) scale(1.15)}}
+.float.heart{font-size:22px;animation:kalp 1.4s ease-out forwards;will-change:transform,opacity}
+@keyframes kalp{0%{transform:translate(-50%,0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-95px) scale(1.4);opacity:0}}
+.float.gold{font-size:20px}
+.coin.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.2)}}
+.coin.shake,.shake{animation:sal .3s}
+.card{animation:pop .3s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(#fff,#fff5f8);border-radius:22px;padding:14px 16px;box-shadow:0 5px 0 #f3c3d3,0 8px 14px rgba(120,60,90,.12)}
+.setrow b{font-size:17px;display:block}.setrow small{font-size:12px;color:#8a7490;font-weight:700}
+.sw2{flex:none;width:68px;height:40px;border:0;border-radius:999px;background:#c9bcd0;position:relative;padding:0;box-shadow:inset 0 2px 4px rgba(0,0,0,.18)}
+.sw2 i{position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.sw2.on{background:#ff6b9a}.sw2.on i{transform:translateX(28px)}
+@media (prefers-reduced-motion:reduce){.cloud,.glow{animation:none}}
