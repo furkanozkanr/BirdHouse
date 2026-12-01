@@ -1,0 +1,17 @@
+BirdHouse ses klasörü.
+
+Buraya kendi ses dosyalarını yükleyebilirsin. Dosya adları tam olarak şöyle olmalı (hepsi .mp3):
+
+dokun.mp3     -> kuşa dokunma
+sev.mp3       -> kuşu sevme
+yem.mp3       -> yem verme
+su.mp3        -> su verme
+tik.mp3       -> butona basma
+satin.mp3     -> mağazadan satın alma
+basari.mp3    -> başarılı işlem
+yetersiz.mp3  -> yetersiz altın
+altin.mp3     -> altın kazanma
+
+Kısa (1-2 saniye) ve küçük (50 KB altı) dosyalar kullan.
+Dosya yoksa oyun kodla üretilen basit bip seslerini çalar.
+Bu dosyayı silme: klasörün GitHub'da kalmasını sağlar.
